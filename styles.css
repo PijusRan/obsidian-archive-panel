@@ -1,3 +1,8 @@
+/* The archive folder's row in the file explorer, while "Hide archive folder" is on. */
+.nav-folder.archive-panel-hidden {
+	display: none;
+}
+
 .workspace-leaf-content[data-type="archive-panel-view"] .view-content.archive-panel-view {
 	display: flex;
 	flex-direction: column;

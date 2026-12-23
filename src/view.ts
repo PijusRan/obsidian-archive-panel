@@ -8,7 +8,6 @@ import {
 	ViewStateResult,
 	WorkspaceLeaf,
 	debounce,
-	moment,
 	setIcon,
 	setTooltip,
 } from "obsidian";
@@ -178,7 +177,7 @@ export class ArchiveView extends ItemView {
 			flairOuter.createSpan({ cls: "tree-item-flair archive-panel-date", text: shortDate(ownEntry.at) });
 		}
 		const tooltip = entry
-			? `Archived ${moment(entry.at).format("LL")}\nFrom: ${ownEntry ? ownEntry.from : entry.from}`
+			? `Archived ${longDate(entry.at)}\nFrom: ${ownEntry ? ownEntry.from : entry.from}`
 			: file.path;
 		setTooltip(selfEl, tooltip, { placement: "right" });
 
@@ -341,7 +340,14 @@ export class ArchiveView extends ItemView {
 	}
 }
 
+/** "Dec 21", or "Dec 2, 2025" outside the current year. */
 function shortDate(ms: number): string {
-	const m = moment(ms);
-	return m.isSame(moment(), "year") ? m.format("MMM D") : m.format("MMM D, YYYY");
+	const date = new Date(ms);
+	const sameYear = date.getFullYear() === new Date().getFullYear();
+	return date.toLocaleDateString(undefined, sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** "December 21, 2026" */
+function longDate(ms: number): string {
+	return new Date(ms).toLocaleDateString(undefined, { dateStyle: "long" });
 }

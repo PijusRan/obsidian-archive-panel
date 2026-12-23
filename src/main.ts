@@ -5,6 +5,7 @@ import {
 	TAbstractFile,
 	TFile,
 	TFolder,
+	View,
 	normalizePath,
 } from "obsidian";
 import {
@@ -30,6 +31,9 @@ export interface ArchivePanelSettings {
 	showDates: boolean;
 }
 
+/** Added to the archive folder's row in the file explorer; styles.css hides it. */
+const HIDDEN_CLASS = "archive-panel-hidden";
+
 const DEFAULT_SETTINGS: ArchivePanelSettings = {
 	archiveFolder: "Archive",
 	hideInExplorer: true,
@@ -48,7 +52,8 @@ export default class ArchivePanelPlugin extends Plugin {
 	settings: ArchivePanelSettings = { ...DEFAULT_SETTINGS };
 	entries: ArchiveEntries = {};
 	private panelPlaced = false;
-	private hideStyleEls = new Set<HTMLStyleElement>();
+	/** One observer per file explorer view, so the archive folder stays hidden when the explorer redraws. */
+	private explorerObservers = new Map<View, MutationObserver>();
 
 	async onload() {
 		await this.loadStore();
@@ -107,18 +112,22 @@ export default class ArchivePanelPlugin extends Plugin {
 		this.registerEvent(this.app.vault.on("rename", (file, oldPath) => void this.onRename(file, oldPath)));
 		this.registerEvent(this.app.vault.on("delete", (file) => void this.onDelete(file)));
 
-		this.applyHideCss(activeDocument);
-		this.registerEvent(this.app.workspace.on("window-open", (_win, win) => this.applyHideCss(win.document)));
+		// File explorers can appear, disappear or finish loading at any time (deferred views, popout windows).
+		this.registerEvent(this.app.workspace.on("layout-change", () => this.watchExplorers()));
 
 		this.app.workspace.onLayoutReady(() => void this.onLayoutReady());
 	}
 
 	onunload() {
-		for (const el of this.hideStyleEls) el.remove();
-		this.hideStyleEls.clear();
+		for (const observer of this.explorerObservers.values()) observer.disconnect();
+		this.explorerObservers.clear();
+		for (const leaf of this.app.workspace.getLeavesOfType("file-explorer")) {
+			leaf.view.containerEl.querySelectorAll(`.${HIDDEN_CLASS}`).forEach((el) => el.removeClass(HIDDEN_CLASS));
+		}
 	}
 
 	private async onLayoutReady() {
+		this.watchExplorers();
 		await this.pruneEntries();
 		if (!this.panelPlaced) {
 			// First run: add the panel as a tab in the sidebar without stealing focus.
@@ -373,7 +382,7 @@ export default class ArchivePanelPlugin extends Plugin {
 		if (oldPath === root) {
 			this.settings.archiveFolder = file.path;
 			await this.saveStore();
-			this.applyHideCssEverywhere();
+			this.syncExplorers();
 			this.refreshViews();
 			return;
 		}
@@ -403,40 +412,48 @@ export default class ArchivePanelPlugin extends Plugin {
 	async setHideInExplorer(hide: boolean) {
 		this.settings.hideInExplorer = hide;
 		await this.saveStore();
-		this.applyHideCssEverywhere();
+		this.syncExplorers();
 		this.refreshViews();
 		new Notice(hide ? "Archive folder hidden in the file explorer." : "Archive folder shown in the file explorer.");
 	}
 
-	private hideCss(): string {
-		if (!this.settings.hideInExplorer) return "";
-		const p = cssString(this.archiveRoot);
-		return [
-			`.nav-folder:has(> .nav-folder-title[data-path=${p}]),`,
-			`.tree-item:has(> .tree-item-self.nav-folder-title[data-path=${p}]) { display: none !important; }`,
-		].join("\n");
-	}
-
-	private applyHideCss(doc: Document) {
-		let el = [...this.hideStyleEls].find((s) => s.ownerDocument === doc);
-		if (!el) {
-			el = doc.createElement("style");
-			el.id = "archive-panel-hide-folder";
-			doc.head.appendChild(el);
-			this.hideStyleEls.add(el);
+	/**
+	 * Mark the archive folder's row in every file explorer with HIDDEN_CLASS (styles.css hides it),
+	 * and unmark anything else. Only public DOM is used: rows carry their vault path in data-path.
+	 */
+	syncExplorers() {
+		const hide = this.settings.hideInExplorer;
+		const root = this.archiveRoot;
+		for (const leaf of this.app.workspace.getLeavesOfType("file-explorer")) {
+			const container = leaf.view.containerEl;
+			container.querySelectorAll<HTMLElement>(`.${HIDDEN_CLASS}`).forEach((el) => {
+				const title = el.querySelector<HTMLElement>(":scope > .nav-folder-title");
+				if (!hide || title?.dataset.path !== root) el.removeClass(HIDDEN_CLASS);
+			});
+			if (!hide) continue;
+			container.querySelectorAll<HTMLElement>(".nav-folder-title").forEach((title) => {
+				if (title.dataset.path === root) title.closest(".nav-folder")?.addClass(HIDDEN_CLASS);
+			});
 		}
-		el.textContent = this.hideCss();
 	}
 
-	applyHideCssEverywhere() {
-		for (const el of [...this.hideStyleEls]) {
-			if (!el.isConnected) {
-				this.hideStyleEls.delete(el);
-				continue;
+	/** Observe each file explorer so newly drawn rows (expand, rename, sort, reload) get marked too. */
+	private watchExplorers() {
+		const views = new Set<View>(this.app.workspace.getLeavesOfType("file-explorer").map((l) => l.view));
+		for (const [view, observer] of this.explorerObservers) {
+			if (!views.has(view)) {
+				observer.disconnect();
+				this.explorerObservers.delete(view);
 			}
-			el.textContent = this.hideCss();
 		}
-		if (this.hideStyleEls.size === 0) this.applyHideCss(activeDocument);
+		for (const view of views) {
+			if (this.explorerObservers.has(view)) continue;
+			// Mutation callbacks already arrive batched; our own class changes are not observed, so no loop.
+			const observer = new MutationObserver(() => this.syncExplorers());
+			observer.observe(view.containerEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-path"] });
+			this.explorerObservers.set(view, observer);
+		}
+		this.syncExplorers();
 	}
 
 	// ---------------------------------------------------------------- panel
@@ -474,10 +491,10 @@ export default class ArchivePanelPlugin extends Plugin {
 			return false;
 		}
 		if (normalized === this.archiveRoot) return true;
+		// Don't prune here: switching back to the previous folder should keep its dates and origins.
 		this.settings.archiveFolder = normalized;
-		await this.pruneEntries();
 		await this.saveStore();
-		this.applyHideCssEverywhere();
+		this.syncExplorers();
 		this.refreshViews();
 		return true;
 	}
@@ -487,10 +504,6 @@ function errorMessage(e: unknown): string {
 	return e instanceof Error ? e.message : String(e);
 }
 
-/** A double-quoted CSS string literal. */
-function cssString(value: string): string {
-	return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\a ")}"`;
-}
 
 /** Name as Obsidian shows it: notes without their ".md" extension. */
 function displayName(path: string): string {
