@@ -97,7 +97,7 @@ VAULT="/path/to/your/vault" npm run deploy
 
 | Command | |
 |---|---|
-| Archive Panel: **Open archive panel** | Reveal the panel in the sidebar |
+| Archive Panel: **Open archive** | Reveal the panel in the sidebar |
 | Archive Panel: **Archive current file** | Archive the active note |
 | Archive Panel: **Restore current file from archive** | Shown only when the active note is archived |
 | Archive Panel: **Toggle archive folder in file explorer** | Show or hide the archive folder in Files |
