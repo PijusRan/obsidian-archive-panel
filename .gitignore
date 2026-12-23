@@ -1,0 +1,4 @@
+node_modules/
+main.js
+.vault-path
+.DS_Store

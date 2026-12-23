@@ -1,0 +1,9 @@
+{
+	"id": "archive-panel",
+	"name": "Archive Panel",
+	"version": "1.0.0",
+	"minAppVersion": "1.7.2",
+	"description": "Archive notes and folders out of the file explorer and browse them in their own sidebar panel.",
+	"author": "Pijus Ranonis",
+	"isDesktopOnly": false
+}

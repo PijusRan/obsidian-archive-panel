@@ -1,0 +1,71 @@
+.workspace-leaf-content[data-type="archive-panel-view"] .view-content.archive-panel-view {
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+	overflow: hidden;
+}
+
+.archive-panel-view .archive-panel-search {
+	margin: var(--size-4-2) var(--size-4-3) var(--size-4-1);
+	flex: 0 0 auto;
+}
+
+.archive-panel-tree {
+	flex: 1 1 auto;
+	overflow-y: auto;
+	padding: var(--size-4-1) var(--size-4-2) var(--size-4-8);
+}
+
+/* Indentation guides, matching the core file explorer's variables. */
+.archive-panel-tree .tree-item-children {
+	padding-inline-start: var(--nav-item-children-padding-start, 0);
+	margin-inline-start: var(--nav-item-children-margin-start, 12px);
+	border-inline-start: var(--nav-indentation-guide-width, 1px) solid var(--nav-indentation-guide-color, var(--background-modifier-border));
+}
+
+.archive-panel-tree .tree-item.is-collapsed > .tree-item-children {
+	display: none;
+}
+
+.archive-panel-tree .collapse-icon svg {
+	transition: transform 100ms ease-in-out;
+}
+
+.archive-panel-tree .tree-item.is-collapsed > .tree-item-self > .collapse-icon svg {
+	transform: rotate(calc(var(--direction, 1) * -90deg));
+}
+
+.archive-panel-tree .archive-panel-date {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+}
+
+.archive-panel-tree .archive-panel-match {
+	background-color: var(--text-highlight-bg);
+	color: var(--text-normal);
+	border-radius: var(--radius-s);
+}
+
+.archive-panel-empty {
+	padding: var(--size-4-8) var(--size-4-4);
+	text-align: center;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.archive-panel-empty-title {
+	color: var(--text-normal);
+	margin-bottom: var(--size-4-1);
+}
+
+.archive-panel-empty-hint {
+	color: var(--text-faint);
+}
+
+.archive-panel-empty-folder {
+	padding: var(--size-2-1) var(--size-4-6);
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	font-style: italic;
+}
