@@ -61,7 +61,7 @@ export default class ArchivePanelPlugin extends Plugin {
 
 		this.addCommand({
 			id: "open-panel",
-			name: "Open archive panel",
+			name: "Open archive",
 			callback: () => void this.activateView(),
 		});
 		this.addCommand({
@@ -107,7 +107,7 @@ export default class ArchivePanelPlugin extends Plugin {
 		this.registerEvent(this.app.vault.on("rename", (file, oldPath) => void this.onRename(file, oldPath)));
 		this.registerEvent(this.app.vault.on("delete", (file) => void this.onDelete(file)));
 
-		this.applyHideCss(document);
+		this.applyHideCss(activeDocument);
 		this.registerEvent(this.app.workspace.on("window-open", (_win, win) => this.applyHideCss(win.document)));
 
 		this.app.workspace.onLayoutReady(() => void this.onLayoutReady());
@@ -299,7 +299,7 @@ export default class ArchivePanelPlugin extends Plugin {
 			for (const child of [...file.children]) {
 				await this.moveMerge(child, joinPath(destPath, child.name));
 			}
-			if (file.children.length === 0) await this.app.vault.delete(file);
+			if (file.children.length === 0) await this.app.fileManager.trashFile(file);
 			return destPath;
 		}
 		const unique = this.uniquePath(destPath, file instanceof TFolder);
@@ -334,7 +334,7 @@ export default class ArchivePanelPlugin extends Plugin {
 		while (path !== this.archiveRoot && isWithin(path, this.archiveRoot)) {
 			const folder = this.app.vault.getFolderByPath(path);
 			if (!folder || folder.children.length > 0) return;
-			await this.app.vault.delete(folder);
+			await this.app.fileManager.trashFile(folder);
 			path = parentPath(path);
 		}
 	}
@@ -432,7 +432,7 @@ export default class ArchivePanelPlugin extends Plugin {
 			}
 			el.textContent = this.hideCss();
 		}
-		if (![...this.hideStyleEls].some((s) => s.ownerDocument === document)) this.applyHideCss(document);
+		if (this.hideStyleEls.size === 0) this.applyHideCss(activeDocument);
 	}
 
 	// ---------------------------------------------------------------- panel

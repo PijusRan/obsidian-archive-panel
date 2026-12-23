@@ -143,6 +143,7 @@ The plugin isn't desktop-only and uses only standard Obsidian APIs, but so far i
 npm install
 npm run dev      # rebuild main.js on change
 npm test         # unit tests for the path logic (node --test)
+npm run lint     # Obsidian's official ESLint rules (eslint-plugin-obsidianmd)
 npm run build    # type-check and production build
 npm run deploy   # build and copy into $VAULT (or the path in .vault-path)
 ```
