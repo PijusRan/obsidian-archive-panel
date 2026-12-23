@@ -42,7 +42,8 @@
 }
 
 .archive-panel-tree .archive-panel-match {
-	background-color: var(--text-highlight-bg);
+	/* --text-highlight-bg is not defined in every Obsidian version or theme. */
+	background-color: var(--text-highlight-bg, var(--text-selection));
 	color: var(--text-normal);
 	border-radius: var(--radius-s);
 }

@@ -195,7 +195,7 @@ export class ArchiveView extends ItemView {
 		});
 		selfEl.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
-			this.openMenu(evt, file);
+			this.openMenu(evt, file, selfEl);
 		});
 		if (file instanceof TFile) {
 			selfEl.addEventListener("mouseover", (evt) => {
@@ -265,8 +265,11 @@ export class ArchiveView extends ItemView {
 
 	// ---------------------------------------------------------------- context menu
 
-	private openMenu(evt: MouseEvent, file: TAbstractFile) {
+	private openMenu(evt: MouseEvent, file: TAbstractFile, rowEl: HTMLElement) {
 		const menu = new Menu();
+		// Outline the row while its menu is open, like the file explorer does.
+		rowEl.addClass("has-focus");
+		menu.onHide(() => rowEl.removeClass("has-focus"));
 		if (file instanceof TFile) {
 			menu.addItem((i) =>
 				i.setTitle("Open in new tab").setIcon("file-plus").setSection("open")

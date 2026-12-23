@@ -25,6 +25,21 @@ Archive Panel gives archived notes their own place:
 - **Still part of your vault.** Archived notes stay searchable, linkable and visible in the graph.
 - **One click away.** A dedicated sidebar panel lists everything you've archived, with search and one-click restore.
 
+## Screenshots
+
+<p align="center"><img src="assets/screenshots/1-overview.png" alt="Archive panel in the sidebar, with the archive folder hidden from the file explorer" width="100%"></p>
+
+<table>
+  <tr>
+    <td><img src="assets/screenshots/2-archive.png" alt="Archive from the file explorer's right-click menu"></td>
+    <td><img src="assets/screenshots/3-search.png" alt="Search the archive"></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/4-restore.png" alt="Restore an item, with undo"></td>
+    <td><img src="assets/screenshots/5-settings.png" alt="Settings"></td>
+  </tr>
+</table>
+
 ## Features
 
 |  |  |

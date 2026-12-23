@@ -232,14 +232,14 @@ export default class ArchivePanelPlugin extends Plugin {
 				archived.push(finalPath);
 			} catch (e) {
 				console.error("[archive-panel] archive failed", from, e);
-				new Notice(`Could not archive "${baseName(from)}": ${errorMessage(e)}`);
+				new Notice(`Could not archive "${displayName(from)}": ${errorMessage(e)}`);
 			}
 		}
 		await this.saveStore();
 		this.refreshViews();
 
 		if (notify && archived.length > 0) {
-			const what = archived.length === 1 ? `"${baseName(archived[0])}"` : `${archived.length} items`;
+			const what = archived.length === 1 ? `"${displayName(archived[0])}"` : `${archived.length} items`;
 			this.undoNotice(`Archived ${what}.`, () => this.restore(this.filesAt(archived), { notify: false }));
 		}
 		return archived;
@@ -276,7 +276,7 @@ export default class ArchivePanelPlugin extends Plugin {
 		if (notify && restored.length > 0) {
 			const what =
 				restored.length === 1
-					? `"${baseName(restored[0])}" to ${parentPath(restored[0]) || "the vault root"}`
+					? `"${displayName(restored[0])}" to ${parentPath(restored[0]) || "the vault root"}`
 					: `${restored.length} items`;
 			this.undoNotice(`Restored ${what}.`, () => this.archive(this.filesAt(restored), { notify: false }));
 		}
@@ -347,6 +347,7 @@ export default class ArchivePanelPlugin extends Plugin {
 
 	private undoNotice(message: string, undo: () => Promise<unknown>) {
 		let notice: Notice;
+		let used = false;
 		const fragment = createFragment((f) => {
 			f.appendText(message + " ");
 			const link = f.createEl("a", { text: "Undo", href: "#" });
@@ -354,6 +355,9 @@ export default class ArchivePanelPlugin extends Plugin {
 				evt.preventDefault();
 				evt.stopPropagation();
 				notice.hide();
+				// The notice fades out, so a quick second click could otherwise undo twice.
+				if (used) return;
+				used = true;
 				void undo();
 			});
 		});
@@ -486,4 +490,10 @@ function errorMessage(e: unknown): string {
 /** A double-quoted CSS string literal. */
 function cssString(value: string): string {
 	return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\a ")}"`;
+}
+
+/** Name as Obsidian shows it: notes without their ".md" extension. */
+function displayName(path: string): string {
+	const name = baseName(path);
+	return name.endsWith(".md") ? name.slice(0, -3) : name;
 }
